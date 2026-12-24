@@ -47,10 +47,23 @@ RingDome scale is independently keyframeable for breathing/expansion effects.
 
 ## Coordinate system
 
-Spherical coords computed in shader from world-space Position:
+Two coord modes for `ring_coord`, controlled by `ring_coord_mode` on the RingDome object:
 
+| Mode | `ring_coord_mode` | Formula | Use when |
+|------|-------------------|---------|----------|
+| **Polar** | `0.0` | `1 - atan2(z, sqrt(x²+y²)) / (π/2)` | Dome/cylinder (needs Z variation) |
+| **Radial** | `1.0` | `sqrt(x² + y²) / 5.0` | Flat disc (Basis shape key) |
+
+Polar mode maps rings by elevation (0 at pole, 1 at equator). When the mesh is flat
+(z≈0 everywhere), all vertices get the same ring_coord and rings collapse — nothing
+shows. Radial mode maps rings by distance from center (0 at center, 1 at edge), giving
+concentric circles on a flat surface.
+
+**Keyframe `ring_coord_mode` alongside shape keys** — set to `1.0` when flat (Basis),
+`0.0` when domed. Values in between blend the two coordinate systems smoothly.
+
+Spoke coord is always the same (unaffected by flat/dome):
 ```
-ring_coord  = 1 - atan2(z, sqrt(x²+y²)) / (π/2)   → 0 at pole, 1 at equator
 spoke_coord = atan2(y, x) / (2π) + 0.5              → 0..1 around circumference
 ```
 
@@ -94,6 +107,7 @@ Same structure with `ring_` prefix. Different defaults:
 |----------|---------|-------|
 | `ring_count` | 8 | Hemisphere = half sphere, 8 rings is right density |
 | `ring_gate_pattern` | 170 | 10101010 — alternating 8-bit |
+| `ring_coord_mode` | 1.0 | 0=polar (dome), 1=radial (flat). Keyframe with shape keys |
 
 All other defaults match spoke equivalents.
 
@@ -230,7 +244,5 @@ Each surface needs its own material instance (handler writes to value nodes per-
   object origin in shader.
 - **Hue blending**: Currently handler writes a single hue per material. Per-pixel hue
   blending between axes would require shader-level mixing (not needed with split meshes).
-- **Floor surface**: Could add a third mesh (floor disc) with polar coordinate mapping
-  (radius/theta) and its own material + properties. Register in SURFACES list.
 - **Cube morphing**: Subdivided cube with sphere shape key could give cube↔dome morphing.
   Would need a `cube` coord_mode for straight grid lines on flat faces.
