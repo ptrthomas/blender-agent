@@ -18,6 +18,7 @@ import ast
 import json
 import threading
 import datetime
+import socketserver
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from contextlib import redirect_stdout, redirect_stderr
 
@@ -170,6 +171,14 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[Blender Agent] {fmt % args}")
 
 
+class _LoopbackHTTPServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind also looks up the host's name by reverse DNS, which can block Blender's
+        # main thread for half a minute at startup. The name is not used here.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 class Server:
     def __init__(self, port=5656):
         self.port = port
@@ -178,7 +187,7 @@ class Server:
 
     def start(self):
         global _output_dir, _log_file
-        self.httpd = HTTPServer(("127.0.0.1", self.port), Handler)
+        self.httpd = _LoopbackHTTPServer(("127.0.0.1", self.port), Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         _output_dir = os.environ.get("BLENDER_AGENT_OUTPUT")
