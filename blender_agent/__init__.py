@@ -178,7 +178,7 @@ class Server:
 
     def start(self):
         global _output_dir, _log_file
-        self.httpd = HTTPServer(("0.0.0.0", self.port), Handler)
+        self.httpd = HTTPServer(("127.0.0.1", self.port), Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         _output_dir = os.environ.get("BLENDER_AGENT_OUTPUT")
